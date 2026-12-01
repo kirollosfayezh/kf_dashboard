@@ -18,6 +18,9 @@ const EVENTS: { key: string; label: string }[] = [
   { key: "quote_declined", label: "Quote declined" },
   { key: "newsletter", label: "Newsletter signup" },
   { key: "followup_due", label: "Follow-up due" },
+  // Site activity: Telegram only, never the bell above.
+  { key: "visitor", label: "Every visit (country, source, ad keyword, landing page) — Telegram only" },
+  { key: "contact_tap", label: "WhatsApp, phone or email tap — Telegram only" },
 ];
 
 function NotificationsPage() {
