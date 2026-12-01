@@ -1,6 +1,7 @@
 /** Mirrors kf_backend/src/shared/types.ts — keep in sync with that file. */
 
-export type LeadSource = "contact" | "campaign";
+/** `callback` is the site's short "call me back" form: a phone number, no email. */
+export type LeadSource = "contact" | "campaign" | "callback";
 export type LeadStatus = "new" | "contacted" | "won" | "lost";
 
 export interface Lead extends Record<string, unknown> {
@@ -8,7 +9,8 @@ export interface Lead extends Record<string, unknown> {
   source: LeadSource;
   status: LeadStatus;
   name: string;
-  email: string;
+  /** Absent on a call-back request. */
+  email?: string;
   phone?: string;
   company?: string;
   projectType?: string;

@@ -72,7 +72,7 @@ function InboxPage() {
     <div className="kf-scr">
       <SectionHead
         title="Inbox"
-        subtitle="Contact form submissions. Set a status to track follow-up."
+        subtitle="Contact form submissions and call-back requests. Set a status to track follow-up."
         action={
           <div className="flex flex-wrap gap-2">
             {FILTERS.map((f) => {
@@ -108,7 +108,7 @@ function InboxPage() {
       {leads && leads.length === 0 ? (
         <EmptyState
           title="No enquiries here"
-          body="Submissions from the contact form and campaign pages land in this list."
+          body="Submissions from the contact form, the call-back form and campaign pages land in this list."
         />
       ) : null}
 
@@ -133,12 +133,19 @@ function InboxPage() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-body font-semibold">{lead.name}</div>
-                    <a href={`mailto:${lead.email}`} className="font-mono block truncate text-caption">
-                      {lead.email}
-                    </a>
+                    {/* A call-back request has a number and no email. */}
+                    {lead.email ? (
+                      <a href={`mailto:${lead.email}`} className="font-mono block truncate text-caption">
+                        {lead.email}
+                      </a>
+                    ) : lead.phone ? (
+                      <a href={`tel:${lead.phone}`} dir="ltr" className="font-mono block truncate text-caption">
+                        {lead.phone}
+                      </a>
+                    ) : null}
                   </div>
                   <span className="font-mono text-label text-faint">
-                    {lead.source.toUpperCase()}
+                    {lead.source === "callback" ? "CALL ME BACK" : lead.source.toUpperCase()}
                   </span>
                   <Pill tone={toneForStatus(lead.status)}>{lead.status}</Pill>
                   <span
@@ -167,12 +174,21 @@ function InboxPage() {
                 </p>
 
                 <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
-                  <a
-                    href={`mailto:${lead.email}?subject=Re:%20your%20enquiry`}
-                    className="rounded-control px-4 py-[9px] text-ui font-semibold bg-brand text-white"
-                  >
-                    Reply
-                  </a>
+                  {lead.email ? (
+                    <a
+                      href={`mailto:${lead.email}?subject=Re:%20your%20enquiry`}
+                      className="rounded-control px-4 py-[9px] text-ui font-semibold bg-brand text-white"
+                    >
+                      Reply
+                    </a>
+                  ) : lead.phone ? (
+                    <a
+                      href={`tel:${lead.phone}`}
+                      className="rounded-control px-4 py-[9px] text-ui font-semibold bg-brand text-white"
+                    >
+                      Call
+                    </a>
+                  ) : null}
                   {lead.contactId ? (
                     <Link
                       to="/contacts/$id"
