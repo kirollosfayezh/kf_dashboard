@@ -5,6 +5,7 @@ import { crmSettings, notifications as api, type AdminNotification, type CrmSett
 import { Button, Callout, Card, EmptyState, Field, Input, LoadingState, PageHeader, Toggle } from "@/components/ui";
 import { useNotificationStore } from "@/store/notifications";
 import { AlertRow } from "@/components/notification-bell";
+import { PasswordPrompt, needsPassword } from "@/components/password-prompt";
 
 export const Route = createFileRoute("/notifications")({ component: NotificationsPage });
 
@@ -18,6 +19,7 @@ const EVENTS: { key: string; label: string }[] = [
   { key: "quote_declined", label: "Quote declined" },
   { key: "newsletter", label: "Newsletter signup" },
   { key: "followup_due", label: "Follow-up due" },
+  { key: "security", label: "Sign-ins, failed sign-in attempts and security changes" },
   // Site activity: Telegram only, never the bell above.
   { key: "visitor", label: "Every visit (country, source, ad keyword, landing page) — Telegram only" },
   { key: "contact_tap", label: "WhatsApp, phone or email tap — Telegram only" },
@@ -76,6 +78,7 @@ function TelegramCard() {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [msg, setMsg] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
+  const [askPassword, setAskPassword] = useState(false);
 
   useEffect(() => {
     crmSettings.get().then((d) => {
@@ -86,16 +89,26 @@ function TelegramCard() {
     });
   }, []);
 
+  /** Sending alerts somewhere new needs the password again; `currentPassword` carries it. */
+  const send = async (currentPassword?: string) => {
+    const d = await crmSettings.update({
+      telegram: { enabled, chatId, events, ...(token.trim() ? { botToken: token.trim() } : {}) },
+      ...(currentPassword ? { currentPassword } : {}),
+    });
+    setS(d);
+    setToken("");
+    setAskPassword(false);
+    setMsg({ tone: "success", text: "Saved." });
+  };
+
   const save = async () => {
     setSaving(true);
     setMsg(null);
     try {
-      const d = await crmSettings.update({ telegram: { enabled, chatId, events, ...(token.trim() ? { botToken: token.trim() } : {}) } });
-      setS(d);
-      setToken("");
-      setMsg({ tone: "success", text: "Saved." });
+      await send();
     } catch (e) {
-      setMsg({ tone: "danger", text: e instanceof Error ? e.message : "Could not save" });
+      if (needsPassword(e)) setAskPassword(true);
+      else setMsg({ tone: "danger", text: e instanceof Error ? e.message : "Could not save" });
     } finally {
       setSaving(false);
     }
@@ -149,6 +162,14 @@ function TelegramCard() {
         <Button variant="primary" loading={saving} onClick={() => void save()}>Save</Button>
         <Button icon={<Send size={14} />} loading={testing} onClick={() => void test()} disabled={!s.telegram.hasBotToken}>Send test</Button>
       </div>
+      <PasswordPrompt
+        open={askPassword}
+        title="Confirm it is you"
+        description="You are changing where alerts are sent. Your leads and sign-in warnings go to this Telegram chat, so the dashboard asks for your password first. The current chat gets a message about the change."
+        confirmLabel="Save"
+        onSubmit={send}
+        onCancel={() => setAskPassword(false)}
+      />
     </Card>
   );
 }

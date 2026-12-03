@@ -21,6 +21,7 @@ export function AnalyticsDataCard({ onReset }: { onReset: () => void }) {
   const [copied, setCopied] = useState(false);
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ events: number; visitors: number } | null>(null);
@@ -39,6 +40,7 @@ export function AnalyticsDataCard({ onReset }: { onReset: () => void }) {
     if (busy) return;
     setOpen(false);
     setTyped("");
+    setPassword("");
     setError(null);
   };
 
@@ -46,12 +48,14 @@ export function AnalyticsDataCard({ onReset }: { onReset: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      const result = await resetAnalytics();
+      const result = await resetAnalytics(password);
       setDone(result);
       setOpen(false);
       setTyped("");
+      setPassword("");
       onReset();
     } catch (e) {
+      setPassword("");
       setError(e instanceof Error ? e.message : "Could not reset analytics");
     } finally {
       setBusy(false);
@@ -117,7 +121,7 @@ export function AnalyticsDataCard({ onReset }: { onReset: () => void }) {
             <Button variant="ghost" onClick={close} disabled={busy}>
               Cancel
             </Button>
-            <Button variant="danger" onClick={confirm} disabled={busy || typed.trim() !== RESET_CONFIRMATION}>
+            <Button variant="danger" onClick={confirm} disabled={busy || !password || typed.trim() !== RESET_CONFIRMATION}>
               {busy ? "Deleting…" : "Delete everything"}
             </Button>
           </>
@@ -126,6 +130,10 @@ export function AnalyticsDataCard({ onReset }: { onReset: () => void }) {
         <label className="mt-4 block text-ui text-muted">
           Type <span className="font-mono text-ink">{RESET_CONFIRMATION}</span> to confirm
           <Input className="mt-1.5" value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus autoComplete="off" />
+        </label>
+        <label className="mt-3 block text-ui text-muted">
+          Your dashboard password
+          <Input className="mt-1.5" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
         {error ? <p className="mt-2 text-ui text-danger">{error}</p> : null}
       </Modal>

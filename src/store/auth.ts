@@ -7,19 +7,39 @@ export interface AdminUser {
   id: string;
   email: string;
   name: string | null;
+  twoFactorEnabled?: boolean;
 }
 
-interface LoginResponse {
+interface Session {
   token: string;
   user: AdminUser;
 }
+
+/** The password was right; with two-step sign-in on, a code is still owed. */
+type LoginResponse = Session | { twoFactorRequired: true; challenge: string };
+
+export type LoginResult =
+  | { ok: true }
+  /** Ask for the 6-digit code, then call `loginWithCode(challenge, code)`. */
+  | { ok: false; challenge: string }
+  | { ok: false; error: string };
+
+export type CodeResult =
+  | { ok: true }
+  /** `expired`: the five minutes ran out — back to the password. */
+  | { ok: false; error: string; expired: boolean };
 
 interface AuthState {
   user: AdminUser | null;
   /** False until the stored token has been validated against `GET /admin/auth/me`. */
   bootstrapped: boolean;
   error: string | null;
-  login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  login: (email: string, password: string) => Promise<LoginResult>;
+  /** The second step, for an account with two-step sign-in on. */
+  loginWithCode: (challenge: string, code: string) => Promise<CodeResult>;
+  /** Swaps in the new session a password change hands back. */
+  adoptSession: (session: Session) => void;
+  setUser: (patch: Partial<AdminUser>) => void;
   logout: () => void;
   /** Called by the 401 handler — drops the session without hitting the network. */
   clearSession: () => void;
@@ -38,6 +58,10 @@ export const useAuth = create<AuthState>((set, get) => ({
         body: { email: email.trim(), password },
         auth: false,
       });
+      if ("twoFactorRequired" in res) {
+        set({ error: null });
+        return { ok: false, challenge: res.challenge };
+      }
       setToken(res.token);
       set({ user: res.user, error: null, bootstrapped: true });
       return { ok: true };
@@ -46,6 +70,39 @@ export const useAuth = create<AuthState>((set, get) => ({
       set({ error: message });
       return { ok: false, error: message };
     }
+  },
+
+  loginWithCode: async (challenge, code) => {
+    try {
+      const res = await apiRequest<Session>("/admin/auth/login/2fa", {
+        method: "POST",
+        body: { challenge, code: code.trim() },
+        auth: false,
+      });
+      setToken(res.token);
+      set({ user: res.user, error: null, bootstrapped: true });
+      return { ok: true };
+    } catch (e) {
+      // 401 here means the challenge itself is no longer good, not the code.
+      const expired = e instanceof ApiError && e.status === 401;
+      const error =
+        e instanceof ApiError && e.status !== 0 && e.message
+          ? e.message
+          : "Can't reach the server. Check your connection and try again.";
+      return { ok: false, error, expired };
+    }
+  },
+
+  adoptSession: ({ token, user }) => {
+    setToken(token);
+    // The server dropped every open connection; the next screen reconnects with the new token.
+    disconnectSocket();
+    set({ user: { ...get().user, ...user }, error: null });
+  },
+
+  setUser: (patch) => {
+    const user = get().user;
+    if (user) set({ user: { ...user, ...patch } });
   },
 
   logout: () => {
@@ -84,6 +141,7 @@ function friendlyAuthError(e: unknown): string {
     if (e.status === 0) return "Can't reach the server. Is the API running?";
     if (e.status === 401) return "Incorrect email or password.";
     if (e.status === 400) return e.message || "Email and password are required.";
+    if (e.status === 429) return e.message || "Too many attempts. Wait a few minutes and try again.";
     return e.message || "Sign-in failed. Please try again.";
   }
   return "Sign-in failed. Please try again.";

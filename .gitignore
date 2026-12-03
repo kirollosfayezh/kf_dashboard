@@ -1,6 +1,10 @@
 node_modules
 dist
+
+# Environment files hold real addresses and keys: only the example is tracked.
 .env
+.env.*
+!.env.example
 *.local
 
 # OS

@@ -1,3 +1,4 @@
+import { neutraliseFormula } from "@/lib/csv";
 import { api } from "./http";
 
 /** Shape of `GET /api/admin/analytics/summary?days=` — mirrors the backend contract. */
@@ -230,8 +231,9 @@ export function classifySources(
 
 /** Escapes a CSV field — quotes, commas and newlines all need wrapping. */
 function csvField(value: string | number): string {
-  const s = String(value);
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  // Page paths, referrers and search terms are typed by visitors: never let one run as a formula.
+  const s = neutraliseFormula(value);
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 /**
@@ -268,6 +270,6 @@ export function summaryToCsv(data: AnalyticsSummary): string {
 export const RESET_CONFIRMATION = "RESET";
 
 /** Deletes every analytics event and visitor profile (leads, contacts and chats are kept). */
-export function resetAnalytics() {
-  return api.post<{ events: number; visitors: number }>("/admin/analytics/reset", { confirm: RESET_CONFIRMATION });
+export function resetAnalytics(currentPassword: string) {
+  return api.post<{ events: number; visitors: number }>("/admin/analytics/reset", { confirm: RESET_CONFIRMATION, currentPassword });
 }

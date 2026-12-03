@@ -29,6 +29,7 @@ import {
   Bell,
   SlidersHorizontal,
   Mail,
+  ShieldCheck,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/store/auth";
@@ -86,6 +87,7 @@ const NAV: { group: string; items: { to: string; label: string; icon: React.Elem
       { to: "/marketing", label: "Marketing", icon: Megaphone },
       { to: "/media", label: "Media", icon: Images },
       { to: "/settings", label: "Site settings", icon: Settings },
+      { to: "/security", label: "Security", icon: ShieldCheck },
     ],
   },
 ];

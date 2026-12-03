@@ -1,3 +1,4 @@
+import { csvCell } from "./csv";
 import type { QuoteStatus, Stage } from "@/services/crm";
 
 /** Display helpers shared by the CRM screens. */
@@ -99,10 +100,9 @@ export function contactName(c: { name?: string; phones?: string[]; emails?: stri
   return c.name?.trim() || c.phones?.[0] || c.emails?.[0] || "Unnamed contact";
 }
 
-/** Downloads rows as a CSV file (Excel-friendly: BOM + quoted cells). */
+/** Downloads rows as a CSV file (Excel-friendly: BOM + quoted, formula-safe cells). */
 export function downloadCsv(filename: string, header: string[], rows: (string | number | undefined)[][]) {
-  const cell = (v: string | number | undefined) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const text = "﻿" + [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
+  const text = "\ufeff" + [header, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
   a.download = filename;

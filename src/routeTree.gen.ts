@@ -28,6 +28,7 @@ import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as PipelineRouteImport } from './routes/pipeline'
 import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as PromosRouteImport } from './routes/promos'
+import { Route as SecurityRouteImport } from './routes/security'
 import { Route as SeoRouteImport } from './routes/seo'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SettingsRouteImport } from './routes/settings'
@@ -135,6 +136,11 @@ const PromosRoute = PromosRouteImport.update({
   path: '/promos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SecurityRoute = SecurityRouteImport.update({
+  id: '/security',
+  path: '/security',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SeoRoute = SeoRouteImport.update({
   id: '/seo',
   path: '/seo',
@@ -211,6 +217,7 @@ export interface FileRoutesByFullPath {
   '/pipeline': typeof PipelineRoute
   '/projects': typeof ProjectsRoute
   '/promos': typeof PromosRoute
+  '/security': typeof SecurityRoute
   '/seo': typeof SeoRoute
   '/services': typeof ServicesRoute
   '/settings': typeof SettingsRoute
@@ -243,6 +250,7 @@ export interface FileRoutesByTo {
   '/pipeline': typeof PipelineRoute
   '/projects': typeof ProjectsRoute
   '/promos': typeof PromosRoute
+  '/security': typeof SecurityRoute
   '/seo': typeof SeoRoute
   '/services': typeof ServicesRoute
   '/settings': typeof SettingsRoute
@@ -276,6 +284,7 @@ export interface FileRoutesById {
   '/pipeline': typeof PipelineRoute
   '/projects': typeof ProjectsRoute
   '/promos': typeof PromosRoute
+  '/security': typeof SecurityRoute
   '/seo': typeof SeoRoute
   '/services': typeof ServicesRoute
   '/settings': typeof SettingsRoute
@@ -310,6 +319,7 @@ export interface FileRouteTypes {
     | '/pipeline'
     | '/projects'
     | '/promos'
+    | '/security'
     | '/seo'
     | '/services'
     | '/settings'
@@ -342,6 +352,7 @@ export interface FileRouteTypes {
     | '/pipeline'
     | '/projects'
     | '/promos'
+    | '/security'
     | '/seo'
     | '/services'
     | '/settings'
@@ -374,6 +385,7 @@ export interface FileRouteTypes {
     | '/pipeline'
     | '/projects'
     | '/promos'
+    | '/security'
     | '/seo'
     | '/services'
     | '/settings'
@@ -407,6 +419,7 @@ export interface RootRouteChildren {
   PipelineRoute: typeof PipelineRoute
   ProjectsRoute: typeof ProjectsRoute
   PromosRoute: typeof PromosRoute
+  SecurityRoute: typeof SecurityRoute
   SeoRoute: typeof SeoRoute
   ServicesRoute: typeof ServicesRoute
   SettingsRoute: typeof SettingsRoute
@@ -555,6 +568,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PromosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/security': {
+      id: '/security'
+      path: '/security'
+      fullPath: '/security'
+      preLoaderRoute: typeof SecurityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/seo': {
       id: '/seo'
       path: '/seo'
@@ -655,6 +675,7 @@ const rootRouteChildren: RootRouteChildren = {
   PipelineRoute: PipelineRoute,
   ProjectsRoute: ProjectsRoute,
   PromosRoute: PromosRoute,
+  SecurityRoute: SecurityRoute,
   SeoRoute: SeoRoute,
   ServicesRoute: ServicesRoute,
   SettingsRoute: SettingsRoute,

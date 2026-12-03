@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { ShieldCheck } from "lucide-react";
 import { useAuth } from "@/store/auth";
-import { GradientButton, Input } from "@/components/ui";
+import { Button, GradientButton, Input } from "@/components/ui";
 
 export const Route = createFileRoute("/login")({
   component: LoginPage,
@@ -9,18 +10,48 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const login = useAuth((s) => s.login);
+  const loginWithCode = useAuth((s) => s.loginWithCode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  /** Set once the password is accepted and a code is still owed. */
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const [code, setCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const backToPassword = (message: string | null = null) => {
+    setChallenge(null);
+    setCode("");
+    setPassword("");
+    setError(message);
+  };
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
+
+    if (challenge) {
+      const res = await loginWithCode(challenge, code);
+      setSubmitting(false);
+      if (res.ok) return;
+      if (res.expired) backToPassword(res.error);
+      else {
+        setCode("");
+        setError(res.error);
+      }
+      return;
+    }
+
     const res = await login(email, password);
     setSubmitting(false);
-    if (!res.ok) setError(res.error ?? "Sign-in failed");
+    if (res.ok) return;
+    if ("challenge" in res) {
+      setChallenge(res.challenge);
+      setPassword("");
+    } else {
+      setError(res.error);
+    }
   };
 
   return (
@@ -68,41 +99,80 @@ function LoginPage() {
           </div>
         </div>
 
-        <h1 className="font-display mt-7 text-display font-bold tracking-tight">Sign in</h1>
-        <p className="mt-2 text-body text-muted">
-          Manage content, analytics and enquiries for your site.
-        </p>
+        {challenge ? (
+          <>
+            <h1 className="font-display mt-7 flex items-center gap-2 text-display font-bold tracking-tight">
+              <ShieldCheck size={24} className="text-brand-2" /> Enter your code
+            </h1>
+            <p className="mt-2 text-body text-muted">
+              Open your authenticator app and type the 6-digit code for KF Tech Solutions.
+            </p>
+            <div className="mt-6">
+              <label htmlFor="login-code" className="mb-2 block text-caption font-semibold text-muted">
+                6-digit code
+              </label>
+              <Input
+                id="login-code"
+                key="code"
+                required
+                autoFocus
+                inputMode="text"
+                autoComplete="one-time-code"
+                autoCapitalize="characters"
+                spellCheck={false}
+                maxLength={24}
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                placeholder="123456"
+                className="font-mono tracking-[.2em]"
+              />
+              <p className="mt-2 text-caption text-faint">
+                Lost your phone? Type one of your recovery codes instead.
+              </p>
+            </div>
+          </>
+        ) : (
+          <>
+            <h1 className="font-display mt-7 text-display font-bold tracking-tight">Sign in</h1>
+            <p className="mt-2 text-body text-muted">
+              Manage content, analytics and enquiries for your site.
+            </p>
 
-        <div className="mt-6">
-          <label className="mb-2 block text-caption font-semibold text-muted">
-            Email
-          </label>
-          <Input
-            type="email"
-            required
-            autoFocus
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@kftech.com"
-          />
-        </div>
-        <div className="mt-[18px]">
-          <label className="mb-2 block text-caption font-semibold text-muted">
-            Password
-          </label>
-          <Input
-            type="password"
-            required
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-          />
-        </div>
+            <div className="mt-6">
+              <label htmlFor="login-email" className="mb-2 block text-caption font-semibold text-muted">
+                Email
+              </label>
+              <Input
+                id="login-email"
+                type="email"
+                required
+                autoFocus
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@kftech.com"
+              />
+            </div>
+            <div className="mt-[18px]">
+              <label htmlFor="login-password" className="mb-2 block text-caption font-semibold text-muted">
+                Password
+              </label>
+              <Input
+                id="login-password"
+                type="password"
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+              />
+            </div>
+          </>
+        )}
 
         {error ? (
           <div
+            role="alert"
             className="mt-4 rounded-control border px-3.5 py-2.5 text-ui"
             style={{ background: "rgba(255,0,128,.12)", borderColor: "rgba(255,0,128,.3)", color: "#FF6A9E" }}
           >
@@ -111,8 +181,13 @@ function LoginPage() {
         ) : null}
 
         <GradientButton type="submit" disabled={submitting} className="mt-5 w-full py-3.5 text-body">
-          {submitting ? "Signing in…" : "Sign in"}
+          {challenge ? (submitting ? "Checking…" : "Confirm") : submitting ? "Signing in…" : "Sign in"}
         </GradientButton>
+        {challenge ? (
+          <Button variant="ghost" className="mt-2 w-full" disabled={submitting} onClick={() => backToPassword()}>
+            Back to password
+          </Button>
+        ) : null}
       </form>
     </div>
   );

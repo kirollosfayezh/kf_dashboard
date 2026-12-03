@@ -1,3 +1,4 @@
+import { isInternalPath } from "@/lib/csv";
 import { create } from "zustand";
 import { notifications as api, type AdminNotification } from "@/services/crm";
 import { getSocket } from "@/services/socket";
@@ -43,7 +44,7 @@ function desktopNotify(n: AdminNotification) {
     const note = new Notification(n.title, { body: n.body?.slice(0, 180), tag: n.id, icon: "/favicon.svg" });
     note.onclick = () => {
       window.focus();
-      if (n.link) window.location.assign(n.link);
+      if (isInternalPath(n.link)) window.location.assign(n.link);
       note.close();
     };
   } catch {

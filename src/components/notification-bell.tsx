@@ -1,3 +1,4 @@
+import { isInternalPath } from "@/lib/csv";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Bell } from "lucide-react";
@@ -88,7 +89,7 @@ export function AlertRow({ n, onOpen }: { n: AdminNotification; onOpen?: () => v
       </div>
     </div>
   );
-  return n.link ? (
+  return isInternalPath(n.link) ? (
     // Alert links are dashboard paths chosen by the backend, so they are not in the typed route list.
     <Link to={n.link as never} onClick={onOpen} className="block hover:opacity-90">{body}</Link>
   ) : (
